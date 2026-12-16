@@ -67,7 +67,11 @@ OW = "https://ais.openwaters.io/v1"
 OW_HEADERS = {"User-Agent": "windfleet-refresh (github.com/thomassteip/windfleet)"}
 if os.environ.get("OPENWATERS_TOKEN"):
     OW_HEADERS["Authorization"] = f"Bearer {os.environ['OPENWATERS_TOKEN']}"
-DELAY_S = 0.6               # Open Waters allows 120 requests/min
+DELAY_S = 1.0               # Open Waters allows 120 requests/min; stay well under
+RETRIES = 3                 # per track, on 429 / 5xx / network errors
+MAX_BACKOFF_S = 15 * 60     # total time the whole run may spend waiting to retry
+BACKOFF = {"spent": 0}
+FAILS = {}                  # failure status -> count, printed in the summary
 
 TRACK_DAYS = 30             # longest travelled leg; Open Waters keeps ~6 weeks
 GAP_KM = 100                # pings further apart than this = receiver gap
@@ -189,15 +193,38 @@ def parse_t(s):
 def fetch_track(mmsi):
     """[(t, [lng,lat], sog, nav_status), ...] oldest first, or None on failure."""
     since = datetime.now(timezone.utc) - timedelta(days=TRACK_DAYS)
-    try:
-        r = requests.get(f"{OW}/vessels/{mmsi}/track", headers=OW_HEADERS, timeout=30,
-                         params={"from": since.strftime("%Y-%m-%dT%H:%M:%SZ"),
-                                 "interval": "1h"})
+    params = {"from": since.strftime("%Y-%m-%dT%H:%M:%SZ"), "interval": "1h"}
+    j = None
+    for attempt in range(RETRIES + 1):
+        try:
+            r = requests.get(f"{OW}/vessels/{mmsi}/track", headers=OW_HEADERS,
+                             timeout=30, params=params)
+            status = r.status_code
+        except Exception as e:
+            r, status = None, type(e).__name__
         time.sleep(DELAY_S)
-        if r.status_code != 200:
+        if status == 200:
+            try:
+                j = r.json()
+            except ValueError:
+                status = "bad JSON"
+            else:
+                break
+        # 429 (rate limited) and 5xx/network errors are worth another go; a
+        # 404 or 400 is an answer, not a hiccup, so don't hammer the API.
+        retryable = status == 429 or not isinstance(status, int) or status >= 500
+        if not retryable or attempt == RETRIES or BACKOFF["spent"] >= MAX_BACKOFF_S:
+            FAILS[status] = FAILS.get(status, 0) + 1
+            if sum(FAILS.values()) <= 3 and r is not None:
+                print(f"  Open Waters {status} for MMSI {mmsi}: {r.text[:200]}")
             return None
-        j = r.json()
-    except Exception:
+        wait = 5 * 2 ** attempt
+        if r is not None and r.headers.get("Retry-After", "").isdigit():
+            wait = int(r.headers["Retry-After"])
+        wait = min(wait, 120, MAX_BACKOFF_S - BACKOFF["spent"])
+        BACKOFF["spent"] += wait
+        time.sleep(wait)
+    if j is None:
         return None
     geom, p = j.get("geometry") or {}, j.get("properties") or {}
     coords = geom.get("coordinates") or []
@@ -369,6 +396,9 @@ def main():
             out.append({"id": v["id"], "travelled": travelled, "planned": planned})
 
     print(f"Open Waters tracks: {n_tracks}/{n_asked} answered.")
+    if FAILS:
+        print("  Failures by status: " + ", ".join(f"{k} x{v}" for k, v in FAILS.items())
+              + f" (spent {BACKOFF['spent']}s backing off)")
     if n_asked and n_tracks < MIN_TRACK_SHARE * n_asked:
         sys.exit(f"ERROR: only {n_tracks}/{n_asked} tracks came back — Open Waters "
                  f"looks down. Not writing routes.json.")

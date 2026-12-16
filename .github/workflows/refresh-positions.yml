@@ -15,6 +15,7 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     # Pushes the rebuilt public/routes.json — the default token is read-only.
     permissions:
       contents: write
