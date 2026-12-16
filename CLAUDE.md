@@ -349,6 +349,11 @@ dot. They still count in every total — that's intended, not a bug.
   Europe/N. America, thin mid-ocean, so ~20 ships routinely read a week or more old.
   That's honest, not a bug. When a fix arrives, every field in it is written, empty
   ones too, so a fresh position is never paired with a stale status or destination.
+- `build_routes.py` makes one Open Waters request per ship (~120) right after the
+  positions step, so it is the one that hits the rate limit. It retries 429/5xx with
+  backoff (honouring `Retry-After`, 15 min total budget) and prints failures by HTTP
+  status. If it still goes red, that status line says why (Dec 2026: 24/119 answered,
+  with no status logged).
 - `python3 scripts/refresh_positions.py --dry-run` fetches and prints everything
   without writing (falls back to the service key in `.env.local`). Run it first when
   something looks off.
