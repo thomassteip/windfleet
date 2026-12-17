@@ -103,6 +103,36 @@ easiest way to ship a build that looks stale — and after an id shift it's wors
 stale, because a fresh `init.sql` against an old `routes.json` is what actually triggers
 the wrong-route bug above.
 
+### EU MRV emissions (Dec 2026)
+
+A second table, `mrv_reports`, holds the EU MRV (THETIS-MRV) annual reports for our
+ships: fuel, CO₂, time at sea, fuel per nautical mile, one row per published report.
+Schema in `supabase/mrv.sql` (hand-written and committed: it's public data, no Notes).
+`init.sql` never touches it. It is filled by `scripts/import_mrv.py`, run **by hand
+about once a year** (each year's data appears the summer after, and late reports keep
+trickling into the files, so a re-run in the autumn is worth it). Try `--dry-run` first.
+The EU files download with plain HTTP, no login: the script finds the latest version
+of each year itself.
+
+- Keyed by **IMO + period, never by `vessels.id`**, so a workbook row deletion can't
+  shift it. A ship that changed company mid-year has several "partial" reports for
+  that year; `lib/mrv.js` combines them (fuel per nm recomputed over the combined
+  distance, not averaged).
+- The card reads it through `/api/mrv` (service key, CDN-cached a day), fetched once
+  per page load by `useMrv()`. No bundled fallback: if it fails the block just
+  doesn't show.
+- What the figures are: EU/EEA voyages only, as reported and verified, **not adjusted
+  for speed, route or cargo**. The card shows raw figures and claims no saving; a
+  before/after or savings estimate belongs with the Performance work, and needs a
+  control: compare the ship's change in fuel per nm (last full year before fitting
+  → first full year after) with the median change of every MRV ship of the same
+  MRV ship type over the same two years. Dec 2026 first pass: 12 ships had such a
+  pair, median −6% against the control, 8 of 12 improved, very wide spread.
+- The importer prints ships whose reports carry another name. Usually that's a
+  rename (the IMO stays with the hull: Gagat was Maersk Pelican, the first rotor
+  tanker), but it is also how a wrong IMO in the workbook shows up. Look, don't
+  "fix" automatically.
+
 ## THE RULE: one source of truth for the fleet
 
 **Never import `data/vessels.json` anywhere except `lib/data.js`.**
@@ -160,7 +190,7 @@ the app falls back to the snapshot, as before.
 - `components/` — `FleetExplorer` (state owner), `GlobeView`, `FilterPanel`, `VesselCard`,
   `VesselSearch`, `MakerPanel`, `PanelBar` (the shared panel top bar)
 - `components/analytics/` — `AnalyticsDashboard`, `RibbonChart`, `ChartTip`
-- `lib/` — `data.js` (Supabase + fallback), `analytics.js`, `makers.js` (maker websites),
+- `lib/` — `data.js` (Supabase + fallback), `mrv.js` (EU MRV reports), `analytics.js`, `makers.js` (maker websites),
   `chart.js`, `theme.js`, `wind.js` (+ `windWash.js`, `windParticles.js`), `ports.js`
 
 Navigation (Oct 2026): a fixed rail down the right edge lists the sections (Analytics,
