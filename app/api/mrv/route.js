@@ -22,7 +22,7 @@ const headers = serviceKey && {
 
 const COLUMNS = [
   "imo", "period", "reporting_year", "partial", "ship_name",
-  "fuel_t", "co2_t", "time_at_sea_h", "fuel_per_nm_kg",
+  "fuel_t", "co2_t", "time_at_sea_h", "fuel_per_nm_kg", "technical_efficiency",
 ].join(",");
 
 export async function GET(request) {

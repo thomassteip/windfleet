@@ -73,6 +73,9 @@ function MrvBlock({ vessel, color }) {
   const others = [...new Set(years.flatMap((y) => y.names))].filter(
     (n) => plain(n) !== plain(vessel.name),
   );
+  // The design rating from the newest report that has one (EEXI since 2023 for
+  // most ships; EEDI for newer builds; EIV is the older, cruder estimate).
+  const rated = years.find((y) => y.efficiency);
 
   return (
     <div className="mt-4 rounded-xl border border-edge/50 bg-ink/40 px-3 py-2.5">
@@ -119,6 +122,21 @@ function MrvBlock({ vessel, color }) {
           })}
         </tbody>
       </table>
+      {rated && (
+        <div
+          className="mt-2 flex items-baseline justify-between border-t border-edge/30 pt-1.5 text-xs"
+          title="A design rating filed by the operator, not measured performance. IMO rules let it subtract the wind system's power, but that's optional, and the report doesn't say whether it did."
+        >
+          <span className="text-muted">
+            {rated.efficiency.kind}
+            <span className="ml-1 text-[10px] text-muted/60">({rated.year})</span>
+          </span>
+          <span className="font-mono tabular-nums text-fg/90">
+            {fmt(rated.efficiency.value, 2)}{" "}
+            <span className="font-sans text-[10px] text-muted">g CO₂/t·nm</span>
+          </span>
+        </div>
+      )}
       {others.length > 0 && (
         <p className="mt-1.5 text-[10px] text-muted/80">
           Reported as {others.join(", ")}
@@ -131,6 +149,7 @@ function MrvBlock({ vessel, color }) {
           </>
         ) : null}
         EU/EEA voyages only, as reported. Not adjusted for speed, route or cargo.{" "}
+        {rated && <>{rated.efficiency.kind} is a design rating and may not count the wind system. </>}
         <a
           href="https://mrv.emsa.europa.eu/#public/emission-report"
           target="_blank"
