@@ -141,6 +141,14 @@ of each year itself.
   wind at all. A wrong `Installed Year` in the workbook silently moves a ship's "before"
   and "after": that column matters more now. (It replaced a CO₂-tonnes-per-year bar
   chart that mostly showed how many ships reported each year.)
+- Vessel card (Dec 2026): the MRV block has a Chart / Years toggle. Chart = the ship's
+  fuel per nm by year against comparable ships started from its year-before-fitting
+  figure (median and middle half), then two sentences: its before/after (with speed,
+  flagged > 8%) and its latest `mrv_peers` percentile (share of similar-load ships that
+  burned LESS, so lower is better). The before/after is `fitFor()` in `lib/mrvFit.js`,
+  the one function the dashboard's `mrvFit` also uses: never compute it twice. Watch
+  thin base years: Pyxis Ocean's 2022 had only 211 h at sea in EU waters, which makes
+  its "before" high.
 - `/api/mrv` returns `{ reports, control, peers }` in one CDN-cached response, reading
   Supabase in pages of 1000 rows (its cap; `mrv_control` grows yearly). `lib/mrv.js`
   indexes it; `imoKey`/`controlKey` live in `lib/imo.js`, a plain module, because

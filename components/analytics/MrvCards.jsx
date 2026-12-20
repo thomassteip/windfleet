@@ -26,7 +26,7 @@ const GOOD = POP.slate;    // less fuel per mile
 const BAD = POP.coral;     // more fuel per mile
 const SPEED_FLAG = 0.08;   // average speed moved more than 8%
 
-const pct = (x, digits = 1) =>
+export const pct = (x, digits = 1) =>
   x === null || x === undefined ? "–" : `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(100 * x).toFixed(digits)}%`;
 
 const SOURCE = (
@@ -40,7 +40,7 @@ const SOURCE = (
   </a>
 );
 
-function chrome(theme) {
+export function chrome(theme) {
   const dark = theme === "dark";
   return {
     axis: { fontFamily: "IBM Plex Mono, monospace", fontSize: 11, fill: dark ? "#7d8aa3" : "#5d6b82" },
@@ -167,7 +167,9 @@ export function MrvFitCard({ data, theme, hover }) {
 }
 
 // View 2: one row per ship. A bar for its own change in fuel per mile, a tick
-// for what comparable ships did, and the difference. Sorted by that difference.
+// for what comparable ships did, and the difference. Dot and line: hollow =
+// year before fitting (always the centre, every ship indexed to it), filled =
+// year after; Sorted by that difference.
 export function MrvShipsCard({ data, hover, onHover, onSelect }) {
   const { ships } = data;
   const SCALE = 0.3; // ±30% fills the half-track; larger changes are capped
@@ -176,12 +178,16 @@ export function MrvShipsCard({ data, hover, onHover, onSelect }) {
     <div>
       <div className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted">
         <span className="flex items-center gap-1.5">
-          <span className="inline-block h-2.5 w-4 rounded-sm" style={{ background: GOOD }} />
-          Less fuel per mile
+          <span className="inline-block h-2 w-2 rounded-full border-[1.5px] border-muted" />
+          Year before fitting
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="inline-block h-2.5 w-4 rounded-sm" style={{ background: BAD }} />
-          More
+          <span className="inline-block h-2 w-2 rounded-full" style={{ background: GOOD }} />
+          Year after: less fuel per mile
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="inline-block h-2 w-2 rounded-full" style={{ background: BAD }} />
+          more
         </span>
         <span className="flex items-center gap-1.5">
           <span className="inline-block h-3 w-[2px] bg-fg" />
@@ -224,15 +230,23 @@ export function MrvShipsCard({ data, hover, onHover, onSelect }) {
                   )}
                   <span className="ml-auto shrink-0 font-mono text-[12px] tabular-nums text-fg">{pct(s.net ?? s.own)}</span>
                 </span>
-                <span className="relative mt-1 block h-3">
+                <span className="relative mt-1 block h-3.5">
                   <span className="absolute inset-y-0 left-1/2 w-px bg-edge" />
                   <span
-                    className="absolute top-1/2 h-2 -translate-y-1/2 rounded-sm"
+                    className="absolute top-1/2 h-[2px] -translate-y-1/2"
                     style={{ left: `${left}%`, width: `${width}%`, background: s.own < 0 ? GOOD : BAD }}
                   />
                   {s.control !== null && (
                     <span className="absolute inset-y-0 w-[2px] bg-fg" style={{ left: `calc(${x(s.control)}% - 1px)` }} />
                   )}
+                  <span
+                    className="absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[1.5px] border-muted bg-panel"
+                    style={{ left: "50%" }}
+                  />
+                  <span
+                    className="absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-panel"
+                    style={{ left: `${x(s.own)}%`, background: s.own < 0 ? GOOD : BAD }}
+                  />
                 </span>
               </button>
             </li>
@@ -245,8 +259,8 @@ export function MrvShipsCard({ data, hover, onHover, onSelect }) {
         <span>+30%</span>
       </div>
       <p className="mt-2 text-[11px] leading-relaxed text-muted">
-        Each ship's change in fuel per nautical mile from the year before fitting to the year after (bar), what
-        comparable ships of its MRV type did over the same years (tick), and the difference between the two
+        Each ship's fuel per nautical mile, from the year before fitting (hollow dot) to the year after (filled dot);
+        what comparable ships of its MRV type did over the same years (tick); and the difference between the two
         (the figure on the right). A ship that
         sailed more slowly burns less per mile without any wind: those whose average speed moved by more than 8% are
         flagged. Click a ship to open it. Source: {SOURCE}.

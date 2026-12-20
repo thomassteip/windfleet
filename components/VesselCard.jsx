@@ -2,7 +2,10 @@
 
 import { techColor } from "@/lib/theme";
 import { hasMaker } from "@/lib/analytics";
-import { useMrv } from "@/lib/mrv";
+import { useState } from "react";
+import { useMrvShip } from "@/lib/mrv";
+import { fitFor } from "@/lib/mrvFit";
+import { MrvShipChart, MrvShipSummary } from "./MrvShipChart";
 
 function Row({ label, value, mono }) {
   if (value === null || value === undefined || value === "" || value === "None")
@@ -66,9 +69,14 @@ const fmt = (v, digits = 0) =>
 // glance. Raw reported figures only: nothing here is adjusted for speed, route
 // or cargo, so the card claims no saving.
 function MrvBlock({ vessel, color }) {
-  const years = useMrv(vessel.imo);
-  if (!years || years.length === 0) return null;
-  const fitted = vessel.installedYear;
+  const m = useMrvShip(vessel.imo);
+  const [view, setView] = useState("chart");
+  if (!m || m.years.length === 0) return null;
+  const { years, control, peers } = m;
+  const fitted = Number(vessel.installedYear) || null;
+  const fit = fitFor(years, fitted, control);
+  const canChart = years.filter((y) => !y.partial && y.fuelPerNm > 0).length >= 2;
+  const show = canChart ? view : "years";
   // A report filed under another name is usually the ship's former name.
   const others = [...new Set(years.flatMap((y) => y.names))].filter(
     (n) => plain(n) !== plain(vessel.name),
@@ -79,10 +87,30 @@ function MrvBlock({ vessel, color }) {
 
   return (
     <div className="mt-4 rounded-xl border border-edge/50 bg-ink/40 px-3 py-2.5">
-      <div className="mb-1.5 text-[10px] uppercase tracking-widest text-muted/70">
-        EU MRV emissions
+      <div className="mb-1.5 flex items-center justify-between">
+        <span className="text-[10px] uppercase tracking-widest text-muted/70">EU MRV emissions</span>
+        {canChart && (
+          <span className="flex rounded-md border border-edge/60 p-0.5 text-[10px]">
+            {["chart", "years"].map((k) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => setView(k)}
+                aria-pressed={show === k}
+                className={`rounded px-1.5 py-0.5 capitalize transition ${
+                  show === k ? "bg-edge/60 text-fg" : "text-muted hover:text-fg"
+                }`}
+              >
+                {k}
+              </button>
+            ))}
+          </span>
+        )}
       </div>
-      <table className="w-full text-right text-xs">
+      {show === "chart" && <MrvShipChart years={years} fit={fit} fitted={fitted} color={color} />}
+      <MrvShipSummary years={years} fit={fit} fitted={fitted} peers={peers} />
+      {show === "years" && (
+      <table className="mt-2 w-full text-right text-xs">
         <thead>
           <tr className="text-[10px] uppercase tracking-wider text-muted">
             <th className="pb-1 text-left font-normal">Year</th>
@@ -122,6 +150,7 @@ function MrvBlock({ vessel, color }) {
           })}
         </tbody>
       </table>
+      )}
       {rated && (
         <div
           className="mt-2 flex items-baseline justify-between border-t border-edge/30 pt-1.5 text-xs"
@@ -145,7 +174,10 @@ function MrvBlock({ vessel, color }) {
       <p className="mt-1.5 text-[10px] leading-snug text-muted/60">
         {fitted ? (
           <>
-            Dot: year fitted ({fitted}); dimmed: before.{" "}
+            {show === "years" ? <>Dot: year fitted ({fitted}); dimmed: before. </> : null}
+            {show === "chart" && fit ? (
+              <>Comparable ships: every MRV {String(fit.mrvType).toLowerCase()}, started from this ship&apos;s {fit.F - 1} figure. </>
+            ) : null}
           </>
         ) : null}
         EU/EEA voyages only, as reported. Not adjusted for speed, route or cargo.{" "}
