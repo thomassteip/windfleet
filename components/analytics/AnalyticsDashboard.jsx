@@ -23,13 +23,40 @@ import {
   TECH_ORDER,
   techColor,
 } from "@/lib/theme";
-import { buildAnalytics, FALLBACK_ANALYTICS, INSTALL_ORDER, NO_CLASS } from "@/lib/analytics";
-import { fetchVessels } from "@/lib/data";
+import { buildAnalytics, FALLBACK_ANALYTICS, INSTALL_ORDER, NO_CLASS, shipBucket } from "@/lib/analytics";
+import { useMrvAll } from "@/lib/mrv";
+import { fetchVessels, FALLBACK_VESSELS } from "@/lib/data";
 import { useTheme } from "@/components/ThemeProvider";
 import ThemeToggle from "@/components/ThemeToggle";
 import PanelBar, { PANEL_BACK, PANEL_ICON_BTN } from "@/components/PanelBar";
 
 const FADE = 0.16;
+
+// EU MRV card: wind system on board for the whole year vs not yet. Slate, not a
+// technology colour, so it never reads as "Rotor"; grey for the rest.
+const MRV_KEYS = ["Fitted", "Not yet fitted"];
+const MRV_COLORS = { Fitted: POP.slate, "Not yet fitted": POP.grey };
+const MRV_LABELS = { Fitted: "Wind system fitted", "Not yet fitted": "Not yet fitted" };
+
+function MrvTip({ active, payload, label }) {
+  if (!active || !payload || !payload.length) return null;
+  const row = payload[0].payload;
+  return (
+    <div className="rounded-lg border border-edge bg-ink/95 px-3 py-2 font-mono text-xs shadow-xl">
+      <div className="mb-1 text-muted">{label}</div>
+      {MRV_KEYS.map((k) => (
+        <div key={k} className="flex items-center gap-2">
+          <span className="h-2 w-2 rounded-sm" style={{ background: MRV_COLORS[k] }} />
+          <span className="text-fg/90">{MRV_LABELS[k]}</span>
+          <span className="ml-auto pl-3 tabular-nums text-fg">{row[k].toLocaleString("en")} kt</span>
+        </div>
+      ))}
+      <div className="mt-1 text-muted">
+        {row.ships} ship{row.ships === 1 ? "" : "s"} reporting · {row.fittedShips} fitted
+      </div>
+    </div>
+  );
+}
 
 function colorFor(dim, key) {
   if (dim === "ship") return SHIP_COLORS[key] || POP.grey;
@@ -263,9 +290,11 @@ export default function AnalyticsDashboard({
   }, [vessels]);
 
   const fleet = vessels || ownFleet;
+  // EU MRV reports, joined to the fleet by IMO inside buildAnalytics.
+  const mrv = useMrvAll();
   const A = useMemo(
-    () => (fleet ? buildAnalytics(fleet) : FALLBACK_ANALYTICS),
-    [fleet]
+    () => (fleet || mrv ? buildAnalytics(fleet || FALLBACK_VESSELS, mrv) : FALLBACK_ANALYTICS),
+    [fleet, mrv]
   );
   const {
     KPIS,
@@ -276,7 +305,20 @@ export default function AnalyticsDashboard({
     TECH_SHARE,
     TECH_INSTALL,
     marketSize,
+    mrvByYear,
+    MRV_SHIPS,
   } = A;
+
+  // The cross-filter narrows the MRV chart to the highlighted ships.
+  const mrvKeep = !hl
+    ? undefined
+    : hlDim === "ship"
+      ? (v) => shipBucket(v.type) === hl
+      : hlDim === "inst"
+        ? (v) => v.installType === hl
+        : (v) => v.technology === hl;
+  const mrvData = mrvByYear(mrvKeep);
+  const mrvLast = mrvData ? mrvData[mrvData.length - 1].year : null;
 
   const cum = CUMULATIVE[dim];
   const market = marketSize(metric);
@@ -461,6 +503,52 @@ export default function AnalyticsDashboard({
             </ResponsiveContainer>
           </Card>
         </div>
+
+        {/* EU MRV: CO2 reported by fleet ships, fitted vs not yet */}
+        {mrvData && (
+          <Card title={`CO₂ reported to EU MRV · kt${hl ? ` · ${hl}` : ""}`} className="mb-6">
+            <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted">
+              {MRV_KEYS.map((k) => (
+                <span key={k} className="flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-sm" style={{ background: MRV_COLORS[k] }} />
+                  {MRV_LABELS[k]}
+                </span>
+              ))}
+            </div>
+            <ResponsiveContainer width="100%" height={240}>
+              <BarChart data={mrvData} margin={{ left: 0, right: 8 }}>
+                <CartesianGrid stroke={GRID} vertical={false} />
+                <XAxis dataKey="year" tick={AXIS} tickLine={false} axisLine={{ stroke: GRID }} />
+                <YAxis tick={AXIS} tickLine={false} axisLine={false} width={36} />
+                <Tooltip content={<MrvTip />} cursor={{ fill: theme === "dark" ? "#ffffff08" : "#00000008" }} />
+                {MRV_KEYS.map((k, i) => (
+                  <Bar
+                    key={k}
+                    dataKey={k}
+                    stackId="mrv"
+                    fill={MRV_COLORS[k]}
+                    radius={i === MRV_KEYS.length - 1 ? [3, 3, 0, 0] : [0, 0, 0, 0]}
+                  />
+                ))}
+              </BarChart>
+            </ResponsiveContainer>
+            <p className="mt-2 text-[11px] text-muted">
+              Tonnes of CO₂ (thousands) from the {MRV_SHIPS} fleet ships that report to the EU,
+              as verified and published by EMSA. EU/EEA voyages only, not adjusted for speed,
+              route or cargo, so this is not a saving. A ship counts as fitted from the first full
+              year after its installation. {mrvLast} reports are still arriving. Source:{" "}
+              <a
+                href="https://mrv.emsa.europa.eu/#public/emission-report"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline decoration-edge underline-offset-2 hover:text-fg"
+              >
+                EMSA THETIS-MRV
+              </a>
+              .
+            </p>
+          </Card>
+        )}
 
         {/* Market size (last card, so it carries the bottom spacing) */}
         <div className="mb-10">

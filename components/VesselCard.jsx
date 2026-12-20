@@ -2,6 +2,7 @@
 
 import { techColor } from "@/lib/theme";
 import { hasMaker } from "@/lib/analytics";
+import { useMrv } from "@/lib/mrv";
 
 function Row({ label, value, mono }) {
   if (value === null || value === undefined || value === "" || value === "None")
@@ -41,6 +42,125 @@ function photoCredit(v) {
   if (/myshiptracking\.com/.test(v.photoUrl || "")) return "via MyShipTracking";
   if (/vesselfinder\.(com|net)/.test(v.photoUrl || "")) return "via VesselFinder";
   return null;
+}
+
+// "Canopée" = "CANOPEE", "Ostro 1" = "OSTRO I": the same name, written two ways.
+const plain = (s) =>
+  String(s || "")
+    .normalize("NFKD")
+    .replace(/[̀-ͯ]/g, "")
+    .toUpperCase()
+    .replace(/\bIII\b/g, "3")
+    .replace(/\bII\b/g, "2")
+    .replace(/\bI\b/g, "1")
+    .replace(/[^A-Z0-9]/g, "");
+
+const fmt = (v, digits = 0) =>
+  v === null || v === undefined || Number.isNaN(v)
+    ? "–"
+    : Number(v).toLocaleString(undefined, { maximumFractionDigits: digits, minimumFractionDigits: digits });
+
+// EU MRV: what the ship reported for its voyages to, from and between EU/EEA
+// ports, one row per year (lib/mrv.js). Years before the wind system went on
+// are dimmed and the fitting year is marked, so before and after read at a
+// glance. Raw reported figures only: nothing here is adjusted for speed, route
+// or cargo, so the card claims no saving.
+function MrvBlock({ vessel, color }) {
+  const years = useMrv(vessel.imo);
+  if (!years || years.length === 0) return null;
+  const fitted = vessel.installedYear;
+  // A report filed under another name is usually the ship's former name.
+  const others = [...new Set(years.flatMap((y) => y.names))].filter(
+    (n) => plain(n) !== plain(vessel.name),
+  );
+  // The design rating from the newest report that has one (EEXI since 2023 for
+  // most ships; EEDI for newer builds; EIV is the older, cruder estimate).
+  const rated = years.find((y) => y.efficiency);
+
+  return (
+    <div className="mt-4 rounded-xl border border-edge/50 bg-ink/40 px-3 py-2.5">
+      <div className="mb-1.5 text-[10px] uppercase tracking-widest text-muted/70">
+        EU MRV emissions
+      </div>
+      <table className="w-full text-right text-xs">
+        <thead>
+          <tr className="text-[10px] uppercase tracking-wider text-muted">
+            <th className="pb-1 text-left font-normal">Year</th>
+            <th className="pb-1 font-normal">CO₂ t</th>
+            <th className="pb-1 font-normal" title="Fuel per nautical mile">kg/nm</th>
+            <th className="pb-1 font-normal">h at sea</th>
+          </tr>
+        </thead>
+        <tbody className="font-mono tabular-nums">
+          {years.map((y) => {
+            const before = fitted && y.year < fitted;
+            const isFit = fitted && y.year === fitted;
+            return (
+              <tr key={y.year} className={`border-t border-edge/30 ${before ? "text-fg/45" : "text-fg/90"}`}>
+                <td className="py-1 text-left">
+                  <span className="inline-flex items-center gap-1.5">
+                    {y.year}
+                    {y.partial && (
+                      <span className="font-sans text-[9px] text-muted" title="Part of the year only (the ship changed company)">
+                        part
+                      </span>
+                    )}
+                    {isFit && (
+                      <span
+                        className="h-1.5 w-1.5 rounded-full"
+                        style={{ background: color }}
+                        title={`Wind system fitted in ${fitted}`}
+                      />
+                    )}
+                  </span>
+                </td>
+                <td className="py-1">{fmt(y.co2T)}</td>
+                <td className="py-1">{fmt(y.fuelPerNm, 1)}</td>
+                <td className="py-1">{fmt(y.hoursAtSea)}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      {rated && (
+        <div
+          className="mt-2 flex items-baseline justify-between border-t border-edge/30 pt-1.5 text-xs"
+          title="A design rating filed by the operator, not measured performance. IMO rules let it subtract the wind system's power, but that's optional, and the report doesn't say whether it did."
+        >
+          <span className="text-muted">
+            {rated.efficiency.kind}
+            <span className="ml-1 text-[10px] text-muted/60">({rated.year})</span>
+          </span>
+          <span className="font-mono tabular-nums text-fg/90">
+            {fmt(rated.efficiency.value, 2)}{" "}
+            <span className="font-sans text-[10px] text-muted">g CO₂/t·nm</span>
+          </span>
+        </div>
+      )}
+      {others.length > 0 && (
+        <p className="mt-1.5 text-[10px] text-muted/80">
+          Reported as {others.join(", ")}
+        </p>
+      )}
+      <p className="mt-1.5 text-[10px] leading-snug text-muted/60">
+        {fitted ? (
+          <>
+            Dot: year fitted ({fitted}); dimmed: before.{" "}
+          </>
+        ) : null}
+        EU/EEA voyages only, as reported. Not adjusted for speed, route or cargo.{" "}
+        {rated && <>{rated.efficiency.kind} is a design rating and may not count the wind system. </>}
+        <a
+          href="https://mrv.emsa.europa.eu/#public/emission-report"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline decoration-dotted underline-offset-2 hover:text-fg"
+        >
+          EMSA THETIS-MRV ↗
+        </a>
+      </p>
+    </div>
+  );
 }
 
 export default function VesselCard({ vessel, onClose, onOpenMaker }) {
@@ -189,6 +309,8 @@ export default function VesselCard({ vessel, onClose, onOpenMaker }) {
         <Row label="Operator" value={vessel.operator !== "None" ? vessel.operator : null} />
         <Row label="Status" value={vessel.status} />
       </div>
+
+      <MrvBlock vessel={vessel} color={color} />
 
       {/* External links */}
       <div className="mt-4 flex gap-2">
