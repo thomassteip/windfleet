@@ -131,12 +131,21 @@ of each year itself.
 - Licence: EMSA's site terms allow reproduction "provided the source is acknowledged"
   (emsa.europa.eu/disclaimer.html, checked Dec 2026). Both the card and the dashboard
   chart name and link EMSA THETIS-MRV; keep that credit wherever MRV figures appear.
-- Dashboard: "CO₂ reported to EU MRV" is derived inside `buildAnalytics(fleet, mrv)`
-  (`mrvByYear(keep)`, joined by IMO, follows the cross-filter), split into ships with
-  the wind system on board for the whole year vs not yet (the fitting year counts as
-  not yet). Raw totals; the ship count changes year to year, so it's no trend claim.
-  `imoKey` lives in `lib/imo.js`, a plain module: `lib/mrv.js` is `"use client"`, and
-  the server-rendered maker pages import `lib/analytics.js`.
+- Dashboard (Dec 2026): "Fuel per mile around fitting" and "Change per ship", in
+  `components/analytics/MrvCards.jsx`, derived by `mrvFit(keep)` inside
+  `buildAnalytics(fleet, mrv)` and following the cross-filter. A ship counts only with a
+  full-year report the year BEFORE and AFTER its `Installed Year`; it's indexed to the
+  year before = 100 and judged against `mrv_control` for its MRV type over the same two
+  years (the fitting year is drawn, never judged). Ships whose average speed (distance /
+  hours at sea) moved > 8% are flagged, because slowing down cuts fuel per mile with no
+  wind at all. A wrong `Installed Year` in the workbook silently moves a ship's "before"
+  and "after": that column matters more now. (It replaced a CO₂-tonnes-per-year bar
+  chart that mostly showed how many ships reported each year.)
+- `/api/mrv` returns `{ reports, control, peers }` in one CDN-cached response, reading
+  Supabase in pages of 1000 rows (its cap; `mrv_control` grows yearly). `lib/mrv.js`
+  indexes it; `imoKey`/`controlKey` live in `lib/imo.js`, a plain module, because
+  `lib/mrv.js` is `"use client"` and the server-rendered maker pages import
+  `lib/analytics.js`.
 - **Benchmarks (Dec 2026)**: `scripts/import_mrv_benchmarks.py` reads the same files
   for EVERY ship (12-19k a year) and writes two small tables (`supabase/mrv_benchmarks.sql`).
   Run it after `import_mrv.py`; pass both the same `--cache` folder so the ~45 MB of

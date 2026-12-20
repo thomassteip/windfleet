@@ -823,6 +823,7 @@ export default function FleetExplorer({ initialMaker = null, initialPanel = null
             onExpand={() => setWide(true)}
             onCollapse={() => setWide(false)}
             onHighlight={setAnalyticsHl}
+            onSelectVessel={setSelected}
           />
         )}
       </div>
