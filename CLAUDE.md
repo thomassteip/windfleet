@@ -151,8 +151,9 @@ of each year itself.
   its "before" high.
 - Maker pages (Dec 2026): `components/MakerMrv.jsx`, under each profile (side and full
   width). Ship by ship only: the same dot-and-line before/after rows as the dashboard
-  (`mrvShips()` in `lib/analytics.js`, which the dashboard's `mrvFit` uses too) and each
-  reporting ship's latest `mrv_peers` percentile. **No maker-level average or headline
+  (`mrvShips()` in `lib/analytics.js`, which the dashboard's `mrvFit` uses too), plus how
+  many of its ships report. The peer percentiles were tried there and dropped (Dec 2026,
+  Thomas's call): they stay on the vessel card only. **No maker-level average or headline
   number**: it would let makers be ranked against each other (see Domain rules).
 - `/api/mrv` returns `{ reports, control, peers }` in one CDN-cached response, reading
   Supabase in pages of 1000 rows (its cap; `mrv_control` grows yearly). `lib/mrv.js`
