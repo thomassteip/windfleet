@@ -128,10 +128,21 @@ of each year itself.
   → first full year after) with the median change of every MRV ship of the same
   MRV ship type over the same two years. Dec 2026 first pass: 12 ships had such a
   pair, median −6% against the control, 8 of 12 improved, very wide spread.
+- Licence: EMSA's site terms allow reproduction "provided the source is acknowledged"
+  (emsa.europa.eu/disclaimer.html, checked Dec 2026). Both the card and the dashboard
+  chart name and link EMSA THETIS-MRV; keep that credit wherever MRV figures appear.
+- Dashboard: "CO₂ reported to EU MRV" is derived inside `buildAnalytics(fleet, mrv)`
+  (`mrvByYear(keep)`, joined by IMO, follows the cross-filter), split into ships with
+  the wind system on board for the whole year vs not yet (the fitting year counts as
+  not yet). Raw totals; the ship count changes year to year, so it's no trend claim.
+  `imoKey` lives in `lib/imo.js`, a plain module: `lib/mrv.js` is `"use client"`, and
+  the server-rendered maker pages import `lib/analytics.js`.
 - The importer prints ships whose reports carry another name. Usually that's a
   rename (the IMO stays with the hull: Gagat was Maersk Pelican, the first rotor
   tanker), but it is also how a wrong IMO in the workbook shows up. Look, don't
-  "fix" automatically.
+  "fix" automatically. Checked Dec 2026: Maersk Trieste reports as MAERSK TACOMA
+  and Maersk Tahiti as MAERSK TANGIER. Both are renames (same IMO; Tahiti was also
+  reflagged DK → SG, so its MMSI changed), not wrong IMOs.
 
 ## THE RULE: one source of truth for the fleet
 
