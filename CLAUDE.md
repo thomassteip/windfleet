@@ -137,6 +137,23 @@ of each year itself.
   not yet). Raw totals; the ship count changes year to year, so it's no trend claim.
   `imoKey` lives in `lib/imo.js`, a plain module: `lib/mrv.js` is `"use client"`, and
   the server-rendered maker pages import `lib/analytics.js`.
+- **Benchmarks (Dec 2026)**: `scripts/import_mrv_benchmarks.py` reads the same files
+  for EVERY ship (12-19k a year) and writes two small tables (`supabase/mrv_benchmarks.sql`).
+  Run it after `import_mrv.py`; pass both the same `--cache` folder so the ~45 MB of
+  downloads happen once. Our own ships are left out of both tables.
+  - `mrv_control` (ship_type, base_year, year): median and quartiles of the ship-by-ship
+    ratio of fuel per nm between two years, across ships of that MRV type that reported
+    a full year in both. It's the "comparable ships" yardstick for a before/after.
+    Ratios outside 1/3-3 are dropped as reporting errors; types with < 20 ships get no row.
+  - `mrv_peers` (imo, reporting_year): our ship's percentile for fuel per transport work
+    among same-type ships carrying a similar load. The files hold **no deadweight**:
+    size is the average cargo carried (fuel per nm × 1000 / fuel per transport work),
+    peers within ±30% (±60% if < 20). That proxy is cargo, not capacity (~40-80% of dwt),
+    and it penalises light, bulky cargo (Ville de Bordeaux carries ~570 t on 5,200 dwt):
+    say so where it's shown. Passenger and ro-pax ships report per passenger: no row.
+  - Dec 2026 check: the 12 ships with a year either side of fitting changed fuel per nm by
+    a median −5.8% net of their control; 8 of 12 improved. MRV ship types are MRV's own
+    and can differ from ours (Atlantic Orchard is a "General cargo ship" in MRV).
 - The importer prints ships whose reports carry another name. Usually that's a
   rename (the IMO stays with the hull: Gagat was Maersk Pelican, the first rotor
   tanker), but it is also how a wrong IMO in the workbook shows up. Look, don't
