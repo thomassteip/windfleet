@@ -9,6 +9,7 @@ import { niceTicks } from "@/lib/chart";
 import ChartTip from "./analytics/ChartTip";
 import PanelBar, { PANEL_BACK, PANEL_ICON_BTN } from "./PanelBar";
 import { makerSites } from "@/lib/makers";
+import MakerMrv from "./MakerMrv";
 
 // Right-hand panel inside FleetExplorer for the WAPS makers: an index of every
 // maker, or one maker's profile. All figures come from buildAnalytics(fleet)'s
@@ -401,6 +402,8 @@ function MakerProfile({ maker, lastYear, selectedId, onSelectVessel, onShowInTab
       <section className="mt-6">
         <Timeline maker={maker} lastYear={lastYear} />
       </section>
+
+      <MakerMrv maker={maker} onSelectVessel={onSelectVessel} />
     </>
   );
 }
@@ -494,6 +497,8 @@ function MakerProfileWide({ maker, lastYear, onShowOnGlobe, onShowInTable }) {
           <Yards maker={maker} />
         </div>
       </div>
+
+      <MakerMrv maker={maker} onSelectVessel={(v) => v.lat != null && onShowOnGlobe(v)} wide />
     </>
   );
 }

@@ -149,6 +149,11 @@ of each year itself.
   the one function the dashboard's `mrvFit` also uses: never compute it twice. Watch
   thin base years: Pyxis Ocean's 2022 had only 211 h at sea in EU waters, which makes
   its "before" high.
+- Maker pages (Dec 2026): `components/MakerMrv.jsx`, under each profile (side and full
+  width). Ship by ship only: the same dot-and-line before/after rows as the dashboard
+  (`mrvShips()` in `lib/analytics.js`, which the dashboard's `mrvFit` uses too) and each
+  reporting ship's latest `mrv_peers` percentile. **No maker-level average or headline
+  number**: it would let makers be ranked against each other (see Domain rules).
 - `/api/mrv` returns `{ reports, control, peers }` in one CDN-cached response, reading
   Supabase in pages of 1000 rows (its cap; `mrv_control` grows yearly). `lib/mrv.js`
   indexes it; `imoKey`/`controlKey` live in `lib/imo.js`, a plain module, because
