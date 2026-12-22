@@ -2,7 +2,8 @@
 
 import { techColor } from "@/lib/theme";
 import { hasMaker } from "@/lib/analytics";
-import { useState } from "react";
+import { systemsOf, techLabel } from "@/lib/systems";
+import { Fragment, useState } from "react";
 import { useMrvShip } from "@/lib/mrv";
 import { fitFor } from "@/lib/mrvFit";
 import { MrvShipChart, MrvShipSummary } from "./MrvShipChart";
@@ -217,7 +218,7 @@ export default function VesselCard({ vessel, onClose, onOpenMaker }) {
             </h2>
           </div>
           <p className="mt-1 text-xs text-muted">
-            {vessel.technology} · {vessel.type}
+            {techLabel(vessel)} · {vessel.type}
             {vessel.vesselClass ? ` · ${vessel.vesselClass}` : ""}
           </p>
           {/* Subtype on its own quieter line: it's optional, and three
@@ -300,33 +301,35 @@ export default function VesselCard({ vessel, onClose, onOpenMaker }) {
       )}
 
       <div className="mt-3">
-        <Row
-          label="Maker"
-          value={
-            hasMaker(vessel.oem) ? (
-              onOpenMaker ? (
-                <button
-                  onClick={() => onOpenMaker(vessel.oem)}
-                  className="text-accent underline decoration-dotted underline-offset-2 transition hover:text-fg"
-                >
-                  {vessel.oem}
-                </button>
-              ) : (
-                vessel.oem
-              )
-            ) : null
-          }
-        />
-        <Row label="Units" value={vessel.units} mono />
-        <Row
-          label="System size"
-          value={
-            vessel.systemSize
-              ? `${vessel.systemSize} ${vessel.systemSizeUnit || ""}`.trim()
-              : null
-          }
-          mono
-        />
+        {/* One Maker / Units / Size group per wind system; nearly always one. */}
+        {systemsOf(vessel).map((s, i, all) => (
+          <Fragment key={i}>
+            {all.length > 1 && <Row label={`System ${i + 1}`} value={s.technology} />}
+            <Row
+              label="Maker"
+              value={
+                hasMaker(s.oem) ? (
+                  onOpenMaker ? (
+                    <button
+                      onClick={() => onOpenMaker(s.oem)}
+                      className="text-accent underline decoration-dotted underline-offset-2 transition hover:text-fg"
+                    >
+                      {s.oem}
+                    </button>
+                  ) : (
+                    s.oem
+                  )
+                ) : null
+              }
+            />
+            <Row label="Units" value={s.units} mono />
+            <Row
+              label="System size"
+              value={s.systemSize ? `${s.systemSize} ${s.systemSizeUnit || ""}`.trim() : null}
+              mono
+            />
+          </Fragment>
+        ))}
         <Row label="Installed" value={vessel.installedYear} mono />
         <Row label="Install type" value={vessel.installType} />
         <Row label="Built" value={vessel.builtYear} mono />

@@ -44,6 +44,8 @@ function rowToVessel(r) {
     loa: r.loa, beam: r.beam, technology: r.technology, oem: r.oem,
     oemCountry: r.oem_country, installedYear: Number(r.installed_year) || null,
     units: r.units, systemSize: r.system_size, systemSizeUnit: r.system_size_unit,
+    technology2: r.technology2, oem2: r.oem2, oemCountry2: r.oem_country2,
+    units2: r.units2, systemSize2: r.system_size2, systemSizeUnit2: r.system_size_unit2,
     installType: r.install_type, shipowner: r.shipowner, operator: r.operator,
     status: r.status,
     // Notes stay private (this file is bundled into the browser): flag only.

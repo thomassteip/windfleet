@@ -13,6 +13,7 @@ import DataTable from "./data/DataTable";
 import MakerPanel from "./MakerPanel";
 import { useTheme } from "./ThemeProvider";
 import { TECH_ORDER, techColor } from "@/lib/theme";
+import { hasTech, systemsOf, techLabel, techsOf } from "@/lib/systems";
 import { shipBucket, SHIP_TYPES, classOf, sortClasses, passesClassFilter, buildAnalytics, hasMaker, makerSlug } from "@/lib/analytics";
 import { speedColor, SPEED_MAX } from "@/lib/wind";
 import { useIsMobile, useHasHover } from "@/lib/useMediaQuery";
@@ -326,7 +327,7 @@ export default function FleetExplorer({ initialMaker = null, initialPanel = null
 
   // Filter options derived from whatever fleet is loaded.
   const TECHS = useMemo(
-    () => TECH_ORDER.filter((t) => vessels.some((v) => v.technology === t)),
+    () => TECH_ORDER.filter((t) => vessels.some((v) => hasTech(v, t))),
     [vessels]
   );
   // Types in their fixed order (liquids, dry, wheels, people), any unknown
@@ -388,7 +389,7 @@ export default function FleetExplorer({ initialMaker = null, initialPanel = null
 
   const filtered = useMemo(() => {
     return vessels.filter((v) => {
-      if (filters.techs.size && !filters.techs.has(v.technology)) return false;
+      if (filters.techs.size && !techsOf(v).some((t) => filters.techs.has(t))) return false;
       if (filters.types.size && !filters.types.has(v.type)) return false;
       if (!passesClassFilter(v, filters.classes)) return false;
       if (filters.installTypes.size && !filters.installTypes.has(v.installType))
@@ -409,7 +410,7 @@ export default function FleetExplorer({ initialMaker = null, initialPanel = null
   // the (hidden) filter column, so the dots always match the panel's list.
   const makerVessels = useMemo(() => {
     if (!maker || maker === "index") return null;
-    return vessels.filter((v) => hasMaker(v.oem) && makerSlug(v.oem) === maker);
+    return vessels.filter((v) => systemsOf(v).some((s) => hasMaker(s.oem) && makerSlug(s.oem) === maker));
   }, [vessels, maker]);
 
   // Keep the tab title in step with the panel. The /makers routes set the
@@ -433,7 +434,7 @@ export default function FleetExplorer({ initialMaker = null, initialPanel = null
         ? (v) => shipBucket(v.type) === value
         : dim === "inst"
         ? (v) => v.installType === value
-        : (v) => v.technology === value;
+        : (v) => hasTech(v, value);
     const hit = filtered.filter(matches);
     // A highlight that matches nothing (e.g. filters already exclude it) would
     // blank the globe — leave the current view alone instead.
@@ -490,14 +491,17 @@ export default function FleetExplorer({ initialMaker = null, initialPanel = null
   const counts = useMemo(() => {
     const tech = {};
     filtered.forEach((v) => {
-      tech[v.technology] = (tech[v.technology] || 0) + 1;
+      // A ship with two systems counts under both technologies.
+      techsOf(v).forEach((t) => {
+        tech[t] = (tech[t] || 0) + 1;
+      });
     });
     // Type and class counts ignore the type/class filters themselves (else
     // every unpicked type would read 0) but respect technology and install.
     const type = {};
     const cls = {};
     vessels.forEach((v) => {
-      if (filters.techs.size && !filters.techs.has(v.technology)) return;
+      if (filters.techs.size && !techsOf(v).some((t) => filters.techs.has(t))) return;
       if (filters.installTypes.size && !filters.installTypes.has(v.installType)) return;
       type[v.type] = (type[v.type] || 0) + 1;
       const k = `${v.type}|${classOf(v)}`;
@@ -766,7 +770,7 @@ export default function FleetExplorer({ initialMaker = null, initialPanel = null
             <h3 className="text-sm font-semibold leading-tight text-fg">{hovered.name}</h3>
           </div>
           <p className="mt-1 text-[11px] text-muted">
-            {hovered.technology} · {hovered.type}
+            {techLabel(hovered)} · {hovered.type}
           </p>
           <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted">
             {hovered.speed != null && (

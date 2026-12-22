@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { techColor } from "@/lib/theme";
+import { techLabel } from "@/lib/systems";
 
 // Lowercase and drop everything that isn't a letter or digit, so "Ilha de
 // Tinhare", "ilha-de-tinhare" and "ilhadetinhare" all compare equal.
@@ -175,7 +176,7 @@ export default function VesselSearch({ vessels, onPick, className = "" }) {
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-xs font-medium text-fg">{v.name}</span>
                   <span className="block truncate text-[11px] text-muted">
-                    {v.technology} · {v.type}
+                    {techLabel(v)} · {v.type}
                     {v.vesselClass ? ` · ${v.vesselClass}` : ""}
                     {v.vesselSubtype ? ` · ${v.vesselSubtype}` : ""}
                   </span>

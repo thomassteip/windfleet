@@ -3,6 +3,7 @@
 import { memo, useEffect, useRef, useState } from "react";
 import maplibregl from "maplibre-gl";
 import { techColor } from "@/lib/theme";
+import { techLabel } from "@/lib/systems";
 import { loadWind } from "@/lib/wind";
 import { createWindParticleLayer } from "@/lib/windParticles";
 import { createWindWashLayer } from "@/lib/windWash";
@@ -356,7 +357,7 @@ function GlobeView({
       marker.style.transform = base;
       onHoverRef.current && onHoverRef.current(null);
     });
-    el.title = `${d.name} · ${d.technology}`;
+    el.title = `${d.name} · ${techLabel(d)}`;
     return el;
   }
 

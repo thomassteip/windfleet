@@ -17,6 +17,7 @@ import {
   toRecords,
 } from "@/lib/fields";
 import { TECH_ORDER, techColor } from "@/lib/theme";
+import { hasTech, systemsOf } from "@/lib/systems";
 import { SHIP_TYPES, compareClass } from "@/lib/analytics";
 import PanelBar from "@/components/PanelBar";
 
@@ -29,6 +30,11 @@ const CHIP_FILTERS = [
   { param: "type", label: "Ship type" },
   { param: "installType", label: "Install" },
 ];
+
+const BOTH_SYSTEMS = new Set(["technology", "oem", "units"]);
+// Those cells show both systems, so a visible-columns export must carry the
+// second one too (in its own columns).
+const withSecondSystem = (keys) => keys.concat([...BOTH_SYSTEMS].filter((k) => keys.includes(k)).map((k) => `${k}2`));
 
 // ---- URL state: the whole view (filters, search, sort, columns) lives in the
 // query string, so any table view can be bookmarked or sent to a colleague, and
@@ -199,7 +205,7 @@ export default function DataTable({ vessels: given, onClose, onSelectVessel }) {
   const options = useMemo(() => {
     const uniq = (key) => [...new Set(vessels.map((v) => v[key]).filter((x) => !isBlank(x)))].sort();
     return {
-      technology: TECH_ORDER.filter((t) => vessels.some((v) => v.technology === t)),
+      technology: TECH_ORDER.filter((t) => vessels.some((v) => hasTech(v, t))),
       // The seven types in their fixed order (liquids, dry, wheels, people).
       type: [...SHIP_TYPES.filter((t) => vessels.some((v) => v.type === t)), ...uniq("type").filter((t) => !SHIP_TYPES.includes(t))],
       installType: uniq("installType"),
@@ -295,7 +301,7 @@ export default function DataTable({ vessels: given, onClose, onSelectVessel }) {
                   Exports the <span className="text-fg">{rows.length}</span> rows in the current view.
                 </p>
                 {[
-                  ["CSV · visible columns", () => exportCsv(cols)],
+                  ["CSV · visible columns", () => exportCsv(withSecondSystem(cols))],
                   ["CSV · all columns", () => exportCsv(null)],
                   ["JSON · all columns", () => exportJson(null)],
                 ].map(([label, fn]) => (
@@ -387,7 +393,10 @@ export default function DataTable({ vessels: given, onClose, onSelectVessel }) {
             {rows.map((v) => (
               <tr key={v.id} className="group">
                 {visible.map((f) => {
-                  const val = formatCell(v[f.key], f);
+                  // A ship with two wind systems shows both: "Wing Sail + Rotor Sail".
+                  const val = BOTH_SYSTEMS.has(f.key) && systemsOf(v).length > 1
+                    ? systemsOf(v).map((s) => formatCell(s[f.key], f)).join(" + ")
+                    : formatCell(v[f.key], f);
                   const num = f.type !== "text";
                   const base = `border-b border-edge/30 px-3 py-2 group-hover:bg-panel/70 ${
                     num ? "text-right font-mono tabular-nums" : ""

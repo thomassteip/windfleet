@@ -27,6 +27,7 @@ import { buildAnalytics, FALLBACK_ANALYTICS, INSTALL_ORDER, NO_CLASS, shipBucket
 import { useMrvAll } from "@/lib/mrv";
 import { MrvFitCard, MrvShipsCard } from "./MrvCards";
 import { fetchVessels, FALLBACK_VESSELS } from "@/lib/data";
+import { hasTech } from "@/lib/systems";
 import { useTheme } from "@/components/ThemeProvider";
 import ThemeToggle from "@/components/ThemeToggle";
 import PanelBar, { PANEL_BACK, PANEL_ICON_BTN } from "@/components/PanelBar";
@@ -279,6 +280,7 @@ export default function AnalyticsDashboard({
     INSTALLS_BY_TECH,
     LAST_YEAR,
     TECH_SHARE,
+    TWO_SYSTEMS,
     TECH_INSTALL,
     marketSize,
     mrvFit,
@@ -291,9 +293,14 @@ export default function AnalyticsDashboard({
       ? (v) => shipBucket(v.type) === hl
       : hlDim === "inst"
         ? (v) => v.installType === hl
-        : (v) => v.technology === hl;
+        : (v) => hasTech(v, hl);
   const fit = mrvFit(mrvKeep);
   const [mrvHover, setMrvHover] = useState(null);
+
+  // Why the technology charts can add up to more than the vessel KPI.
+  const twoSystems = TWO_SYSTEMS
+    ? ` ${TWO_SYSTEMS} ${TWO_SYSTEMS === 1 ? "ship has two wind systems and counts" : "ships have two wind systems and count"} under both technologies.`
+    : null;
 
   const cum = CUMULATIVE[dim];
   const market = marketSize(metric);
@@ -423,7 +430,7 @@ export default function AnalyticsDashboard({
             ranked={false}
           />
           <p className="mt-2 text-[11px] text-muted">
-            Running total of vessels in service. {LAST_YEAR} (dotted) is year to date.
+            Running total of vessels in service. {LAST_YEAR} (dotted) is year to date.{dim === "tech" && twoSystems}
           </p>
           {dim === "ship" && hl && hlDim === "ship" && <ClassBars bucket={hl} data={CLASSES_BY_SHIP[hl]} />}
         </Card>
@@ -441,7 +448,7 @@ export default function AnalyticsDashboard({
             partialYear={LAST_YEAR}
           />
           <p className="mt-2 text-[11px] text-muted">
-            Installs per year, ranked by technology. {LAST_YEAR} (dotted) is year to date.
+            Installs per year, ranked by technology. {LAST_YEAR} (dotted) is year to date.{twoSystems}
           </p>
         </Card>
 

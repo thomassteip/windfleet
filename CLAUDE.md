@@ -317,6 +317,16 @@ blank rather than guess.** It shows on the vessel card (its own quieter line), i
 and as a Data table column; there is no subtype filter or chart, and a blank is simply
 not shown (unlike class, a missing subtype isn't a gap worth flagging).
 
+**A ship can have two wind systems** (Dec 2026). Harmony Winds carries a MOL Wind
+Challenger plus two Anemoi rotors. The second goes in the optional workbook columns
+`WAPS Technology 2`, `WAPS OEM 2`, `OEM Country 2`, `Units Installed 2`, `System Size 2`,
+`System Size Unit 2` (`technology2`, `oem2`… in the app), blank on every other ship. Such a
+ship counts once in fleet totals but under BOTH makers and BOTH technologies, so the
+technology figures can add up to more than the fleet (the dashboard says so); its devices are
+split by system. Never test `v.technology` or `v.oem` directly to count or filter: use
+`systemsOf` / `hasTech` / `techsOf` in `lib/systems.js`. The dot and route colour are system
+1's. Use the columns only for two different systems, never to split one maker's units.
+
 `Operator` = the charterer where known (owner + charterer is the pair worth showing),
 otherwise the commercial manager.
 

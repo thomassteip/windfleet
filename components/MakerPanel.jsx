@@ -479,7 +479,7 @@ function MakerProfileWide({ maker, lastYear, onShowOnGlobe, onShowInTable }) {
                         <span className="truncate text-muted">{v.flag || "—"}</span>
                         <span className="text-right font-mono tabular-nums text-muted">{v.installedYear || "—"}</span>
                         <span className="text-muted">{v.installType || "—"}</span>
-                        <span className="text-right font-mono tabular-nums text-muted">{v.units || "—"}</span>
+                        <span className="text-right font-mono tabular-nums text-muted">{v.makerUnits || "—"}</span>
                         <span className="truncate text-muted">{v.shipowner && v.shipowner !== "None" ? v.shipowner : "—"}</span>
                       </button>
                     </li>
