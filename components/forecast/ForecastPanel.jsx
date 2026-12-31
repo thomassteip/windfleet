@@ -376,7 +376,10 @@ export default function ForecastPanel({ vessels, wide = false, onClose, onExpand
         )}
 
         {/* Headline numbers */}
-        <div className="mt-5 grid grid-cols-2 gap-3">
+        <div className={`mt-5 grid gap-3 ${wide ? "grid-cols-2 md:grid-cols-3" : "grid-cols-2"}`}>
+          <div className={wide ? "col-span-2 md:col-span-1 [&>*]:h-full" : "col-span-2"}>
+            <Kpi value={fmt(V.fleetNow)} label="vessels today" sub={`${fmt(V.recordedThisYear)} fitted in ${V.thisYear} so far`} />
+          </div>
           <Kpi value={fmt(firmAll)} label="on firm order" sub={plannedAll > 0 ? `+${fmt(plannedAll)} planned or targeted, no contract per ship` : "none only planned"} />
           <Kpi value={fmt(V.undatedVessels)} label="announced, no date" sub="listed, not charted" />
         </div>
