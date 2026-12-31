@@ -272,10 +272,10 @@ by `lib/data.js`, same rule as `vessels.json`. When an announced ship is fitted,
 installs at a fixed 10/25/45% a year; don't bring that back. Keep the method stated on the
 page, in plain words, in step with the code. Firm is drawn solid and Planned **hatched**
 everywhere on the panel (charts, breakdown bars, list markers): keep that pairing. The
-"What is on order" card (`byTech`/`byShip` from `buildForecast`, ship types via the same
+"Announced orders detail" card (`byTech`/`byShip` from `buildForecast`, ship types via the same
 `shipBucket` as the dashboard) is also the panel's filter: clicking a row re-runs
 `buildForecast` on that slice of fleet and pipeline; outlooks always stay whole-fleet. The
-"How firm is it" card states only what the data shows (due this year, late, unconfirmed,
+"Order status detail" card states only what the data shows (due this year, late, unconfirmed,
 Installed/Cancelled counts). There is no slippage or cancellation rate: the Pipeline sheet
 has no fitted dates to measure one, so don't invent one; units missing at source stay
 "not stated", never guessed. The panel's tech focus is local; it doesn't drive the globe,

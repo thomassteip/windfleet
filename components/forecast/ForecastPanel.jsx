@@ -482,7 +482,7 @@ export default function ForecastPanel({ vessels, wide = false, onClose, onExpand
           {/* The order book, broken down */}
           <section className="rounded-2xl border border-edge/60 bg-panel/60 p-4">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <Caption className="mb-0">What is on order</Caption>
+              <Caption className="mb-0">Announced orders detail</Caption>
               <div className="flex flex-wrap gap-2">
                 <Toggle
                   label="Group by"
@@ -507,9 +507,9 @@ export default function ForecastPanel({ vessels, wide = false, onClose, onExpand
             <OrderBook F={F} dim={dim} metric={metric} focus={focus} onPick={setFocus} />
           </section>
 
-          {/* How firm is it */}
+          {/* Order status detail */}
           <section className="rounded-2xl border border-edge/60 bg-panel/60 p-4 text-xs leading-relaxed text-muted">
-            <Caption>How firm is it</Caption>
+            <Caption>Order status detail</Caption>
             <ul className="space-y-2">
               <li>
                 <span className="font-mono text-fg">{fmt(firmAll)}</span> of the{" "}
@@ -654,7 +654,7 @@ export default function ForecastPanel({ vessels, wide = false, onClose, onExpand
 
         {/* Method */}
         <section className="mt-6 mb-4 text-xs leading-relaxed text-muted">
-          <Caption>How this is worked out</Caption>
+          <Caption>Method</Caption>
           <p>
             Up to today, the line is the fleet WindFleet has recorded: <span className="font-mono text-fg">{fmt(F.fleetNow)}</span> vessels. After
             that, every announced installation that hasn't happened yet is added in the year it is due. Nothing is
@@ -672,7 +672,7 @@ export default function ForecastPanel({ vessels, wide = false, onClose, onExpand
           </p>
           <p className="mt-2">
             So this is what owners have announced, not a prediction. Orders slip, targets are missed, and some are cancelled, but no slippage or
-            cancellation rate is applied: none is assumed, and “How firm is it” above shows only what the record itself
+            cancellation rate is applied: none is assumed, and “Order status detail” above shows only what the record itself
             says. Some installations are only made
             public once they are done, so the real fleet can grow faster than its announced pipeline suggests, especially
             beyond the next year or two.
