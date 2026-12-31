@@ -260,7 +260,6 @@ export default function ForecastPanel({ vessels, wide = false, onClose, onExpand
   const firmAll = V.byTech.reduce((s, g) => s + g.firm, 0);
   const plannedAll = V.byTech.reduce((s, g) => s + g.planned, 0);
   const plannedUndated = V.announcements.filter((a) => !a.year && a.confidence !== "Firm").reduce((s, a) => s + a.vessels, 0);
-  const fleetEnd = V.fleetAt(V.lastYear);
 
   // How much of the current year is left, for "due this year" below.
   const now = new Date();
@@ -377,10 +376,8 @@ export default function ForecastPanel({ vessels, wide = false, onClose, onExpand
         )}
 
         {/* Headline numbers */}
-        <div className={`mt-5 grid gap-3 ${wide ? "grid-cols-2 lg:grid-cols-4" : "grid-cols-2"}`}>
-          <Kpi value={fmt(V.fleetNow)} label="vessels today" sub={`${fmt(V.recordedThisYear)} fitted in ${V.thisYear} so far`} />
+        <div className="mt-5 grid grid-cols-2 gap-3">
           <Kpi value={fmt(firmAll)} label="on firm order" sub={plannedAll > 0 ? `+${fmt(plannedAll)} planned or targeted, no contract per ship` : "none only planned"} />
-          <Kpi value={fmt(fleetEnd)} label={`by ${V.lastYear}, if all delivered`} sub="dated firm + planned" />
           <Kpi value={fmt(V.undatedVessels)} label="announced, no date" sub="listed, not charted" />
         </div>
 
