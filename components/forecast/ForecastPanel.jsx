@@ -149,10 +149,10 @@ function OrderBook({ F, dim, metric, focus, onPick }) {
               onClick={() => onPick(on ? null : { dim, key: g.key })}
               aria-pressed={on}
               title={on ? "Show everything again" : `Show only ${g.key}`}
-              className={`flex w-full items-center gap-3 rounded-md px-1.5 py-1 text-left transition hover:bg-edge/30 ${on ? "bg-edge/40" : ""}`}
+              className={`group flex w-full items-center gap-3 rounded-md px-1.5 py-1 text-left transition hover:bg-edge/40 ${on ? "bg-edge/40" : ""}`}
               style={{ opacity: faded ? 0.4 : 1 }}
             >
-              <span className={`w-[5.5rem] shrink-0 truncate text-[11px] ${on ? "text-fg" : "text-muted"}`}>{g.key}</span>
+              <span className={`w-[5.5rem] shrink-0 truncate text-[11px] transition group-hover:text-fg ${on ? "text-fg" : "text-muted"}`}>{g.key}</span>
               <span className="flex h-4 min-w-0 flex-1 gap-[2px]">
                 {firm > 0 && <span className="rounded-sm" style={{ width: `${(firm / max) * 100}%`, background: color }} />}
                 {planned > 0 && <span className="rounded-sm" style={{ width: `${(planned / max) * 100}%`, ...hatch(color) }} />}
@@ -166,17 +166,23 @@ function OrderBook({ F, dim, metric, focus, onPick }) {
           );
         })}
       </div>
-      <p className="mt-2 text-[11px] leading-relaxed text-muted">
-        Firm orders solid, planned hatched{metric === "units" ? ", in wind units (rotors, sails, wings)" : ", in vessels"}. Dated
-        and undated announcements both count here. Click a row to show only that kind on the whole page.
+      <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted">
+        <span className="flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-sm" style={{ background: POP.grey }} /> firm orders
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-sm" style={hatch(POP.grey)} /> planned
+        </span>
         {missing > 0 && (
-          <>
-            {" "}
-            <span className="font-mono text-fg">+?</span> marks groups with ships whose unit count isn't published (
-            {plural(missing, "vessel")} in all); those are left out of the unit totals, not guessed.
-          </>
+          <span className="flex items-center gap-1.5">
+            <span className="font-mono text-fg">+?</span> unit count not published
+          </span>
         )}
-        {other && <> “Other” here is {other.types.join(", ")}.</>}
+        {other && (
+          <span>
+            <span className="text-fg">Other</span> = {other.types.join(", ")}
+          </span>
+        )}
       </p>
     </div>
   );
