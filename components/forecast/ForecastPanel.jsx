@@ -358,10 +358,6 @@ export default function ForecastPanel({ vessels, wide = false, onClose, onExpand
         />
 
         <h1 className={`font-mono font-medium lowercase tracking-tight text-fg ${wide ? "text-2xl" : "text-xl"}`}>fleet forecast</h1>
-        <p className={`mt-1 text-muted ${wide ? "text-sm" : "text-xs"}`}>
-          What announced orders, plans and owners&apos; own targets add to the fleet. Everything here has been made public
-          and has a source: no growth assumptions of ours.
-        </p>
 
         {focus && (
           <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-accent/50 bg-accent/10 px-3 py-2 text-xs text-fg">
