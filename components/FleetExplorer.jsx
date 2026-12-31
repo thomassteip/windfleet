@@ -10,6 +10,7 @@ import VesselSearch from "./VesselSearch";
 import InfoButton from "./InfoButton";
 import AnalyticsDashboard from "./analytics/AnalyticsDashboard";
 import DataTable from "./data/DataTable";
+import ForecastPanel from "./forecast/ForecastPanel";
 import MakerPanel from "./MakerPanel";
 import { useTheme } from "./ThemeProvider";
 import { TECH_ORDER, techColor } from "@/lib/theme";
@@ -76,8 +77,8 @@ function WindVariantSwitch({ value, onChange }) {
 }
 
 // Side rail: the app's sections as a fixed strip down the right edge, each
-// opening its panel just to the rail's left. Built to grow: Forecast and
-// Performance are planned and shown here greyed out ("soon"). Theme and
+// opening its panel just to the rail's left. Built to grow:
+// Performance is planned and shown here greyed out ("soon"). Theme and
 // sources live at the bottom of the rail. On phones the same items become a
 // bottom tab bar.
 // The rail is 72px wide: the w-[72px] / right-[72px] / 72px values below all
@@ -103,7 +104,6 @@ const SECTIONS = [
   {
     key: "forecast",
     label: "Forecast",
-    soon: true,
     icon: <path d="M3 17l6-6 4 4 8-8M15 7h6v6" />,
   },
   {
@@ -872,6 +872,23 @@ export default function FleetExplorer({ initialMaker = null, initialPanel = null
               goTo(null);
               setSelected(v);
             }}
+          />
+        )}
+      </div>
+
+      {/* Forecast panel — beside the globe, or full width */}
+      <div
+        style={{ top: isMobile ? panelTop : 0 }}
+        className={panelClass(panel === "forecast", isWide)}
+        aria-hidden={panel !== "forecast"}
+      >
+        {panel === "forecast" && (
+          <ForecastPanel
+            vessels={vessels}
+            wide={isWide}
+            onClose={closePanels}
+            onExpand={() => setWide(true)}
+            onCollapse={() => setWide(false)}
           />
         )}
       </div>

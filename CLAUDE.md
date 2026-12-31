@@ -237,20 +237,52 @@ the app falls back to the snapshot, as before.
 `next` is pinned at 14.2.35 deliberately — bump with care.
 
 - `app/` — every route renders the explorer: `/` plain globe; `/analytics`, `/makers`,
-  `/makers/<slug>` open it with that panel showing
+  `/makers/<slug>`, `/data`, `/forecast` open it with that panel showing
 - `components/` — `FleetExplorer` (state owner), `GlobeView`, `FilterPanel`, `VesselCard`,
   `VesselSearch`, `MakerPanel`, `PanelBar` (the shared panel top bar)
-- `components/analytics/` — `AnalyticsDashboard`, `RibbonChart`, `ChartTip`
+- `components/analytics/` — `AnalyticsDashboard`, `RibbonChart`, `ChartTip`;
+  `components/forecast/ForecastPanel.jsx`
 - `lib/` — `data.js` (Supabase + fallback), `mrv.js` (EU MRV reports), `analytics.js`, `makers.js` (maker websites),
   `chart.js`, `theme.js`, `wind.js` (+ `windWash.js`, `windParticles.js`), `ports.js`
 
 Navigation (Oct 2026): a fixed rail down the right edge lists the sections (Analytics,
-Makers, and Forecast/Performance greyed out as a deliberate public teaser); on phones it's
+Makers, Data, Forecast, and Performance greyed out as a deliberate public teaser); on phones it's
 a bottom tab bar. Each panel opens beside the rail at full window height, and every panel
 has its own address, kept in step by `FleetExplorer` (`goTo`/`viewFromPath`), so the
 browser's Back button closes panels. A new section needs a rail entry, a route and a
 `viewFromPath` case. `AnalyticsDashboard` has two widths, side panel and full width (which
 hides the header): check both after touching it.
+
+Forecast (Oct 2026): the announced order book, not growth scenarios. The workbook's
+**`Pipeline` sheet** lists installations announced but not fitted yet (one row per ship or
+group: vessels, units, expected year, Firm/Planned, Pending/Installed/Cancelled, source URL).
+`scripts/build_pipeline.py` (one level up, like the other build scripts) turns it into
+`data/pipeline.json`, **without the Notes** (only a `needsVerify` flag): the file is bundled
+into the browser and the repo is public. There is no Supabase table: commit and push the
+JSON to publish a change. `buildForecast(fleet, pipeline)` in `lib/analytics.js`
+adds each Pending row in its expected year on top of the recorded fleet; late rows count in
+the current year, undated rows are listed but not charted. **Firm** means signed or publicly awarded (a tender
+won, ship and wind system named). An owner's published fleet target counts as
+**Planned** (Thomas, Dec 2026), net of ships already in `Fleet` or in other Pipeline rows:
+MOL's 25 Wind Challenger ships by 2030 is a row of 13, to be lowered by one each time MOL
+announces a ship. Its 80 by 2035 is not counted. Pipeline rows are **never** part
+of the fleet: nothing that counts vessels may read them, and `pipeline.json` is imported only
+by `lib/data.js`, same rule as `vessels.json`. When an announced ship is fitted, add it to
+`Fleet` and set its Pipeline row to Installed, by hand. Before Oct 2026 this panel grew
+installs at a fixed 10/25/45% a year; don't bring that back. Keep the method stated on the
+page, in plain words, in step with the code. Firm is drawn solid and Planned **hatched**
+everywhere on the panel (charts, breakdown bars, list markers): keep that pairing. The
+"What is on order" card (`byTech`/`byShip` from `buildForecast`, ship types via the same
+`shipBucket` as the dashboard) is also the panel's filter: clicking a row re-runs
+`buildForecast` on that slice of fleet and pipeline; outlooks always stay whole-fleet. The
+"How firm is it" card states only what the data shows (due this year, late, unconfirmed,
+Installed/Cancelled counts). There is no slippage or cancellation rate: the Pipeline sheet
+has no fitted dates to measure one, so don't invent one; units missing at source stay
+"not stated", never guessed. The panel's tech focus is local; it doesn't drive the globe,
+since announced ships have no position. Published outlooks live in `lib/outlooks.js`:
+only figures read at their source, with what they count (vessels vs installed systems)
+and what they assume. CE Delft's 2017 range is a market potential in systems, not a ship
+forecast; don't present it as one.
 
 ## Design system
 
